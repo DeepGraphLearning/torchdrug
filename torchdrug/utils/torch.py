@@ -45,7 +45,13 @@ def load_extension(name, sources, extra_cflags=None, extra_cuda_cflags=None, **k
         https://pytorch.org/docs/stable/cpp_extension.html#torch.utils.cpp_extension.load
     """
     if extra_cflags is None:
-        extra_cflags = ["-Ofast"]
+        # -O3 keeps floating-point results build-independent; -Ofast implies
+        # -ffast-math (reassociation, no NaN/Inf guarantees). Opt back in with
+        # TORCHDRUG_FAST_MATH=1 if the extra speed is worth weaker guarantees.
+        if os.environ.get("TORCHDRUG_FAST_MATH", "0") == "1":
+            extra_cflags = ["-Ofast"]
+        else:
+            extra_cflags = ["-O3"]
         if torch.backends.openmp.is_available():
             extra_cflags += ["-fopenmp", "-DAT_PARALLEL_OPENMP"]
         else:

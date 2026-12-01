@@ -160,7 +160,7 @@ class GraphConv(MessagePassingBase):
         degree_out = graph.degree_out + 1
         edge_weight = edge_weight / ((degree_in[node_in] * degree_out[node_out]).sqrt() + 1e-10)
         adjacency = utils.sparse_coo_tensor(torch.stack([node_in, node_out]), edge_weight,
-                                            (graph.num_node, graph.num_node))
+                                            (graph.num_node, graph.num_node), check=False)
         update = torch.sparse.mm(adjacency.t(), input)
         if self.edge_linear:
             edge_input = graph.edge_feature.float()
@@ -335,7 +335,7 @@ class GraphIsomorphismConv(MessagePassingBase):
 
     def message_and_aggregate(self, graph, input):
         adjacency = utils.sparse_coo_tensor(graph.edge_list.t()[:2], graph.edge_weight,
-                                            (graph.num_node, graph.num_node))
+                                            (graph.num_node, graph.num_node), check=False)
         update = torch.sparse.mm(adjacency.t(), input)
         if self.edge_linear:
             edge_input = graph.edge_feature.float()
@@ -420,7 +420,7 @@ class RelationalGraphConv(MessagePassingBase):
         degree_out = scatter_add(graph.edge_weight, node_out, dim_size=graph.num_node * graph.num_relation)
         edge_weight = graph.edge_weight / degree_out[node_out]
         adjacency = utils.sparse_coo_tensor(torch.stack([node_in, node_out]), edge_weight,
-                                            (graph.num_node, graph.num_node * graph.num_relation))
+                                            (graph.num_node, graph.num_node * graph.num_relation), check=False)
         update = torch.sparse.mm(adjacency.t(), input)
         if self.edge_linear:
             edge_input = graph.edge_feature.float()
@@ -494,7 +494,7 @@ class NeuralFingerprintConv(MessagePassingBase):
 
     def message_and_aggregate(self, graph, input):
         adjacency = utils.sparse_coo_tensor(graph.edge_list.t()[:2], graph.edge_weight,
-                                            (graph.num_node, graph.num_node))
+                                            (graph.num_node, graph.num_node), check=False)
         update = torch.sparse.mm(adjacency.t(), input)
         if self.edge_linear:
             edge_input = graph.edge_feature.float()
@@ -585,7 +585,7 @@ class ContinuousFilterConv(MessagePassingBase):
         position = graph.node_position
         rbf_weight = self.rbf_layer(self.rbf(position[node_in], position[node_out]))
         indices = torch.stack([node_out, node_in, torch.arange(graph.num_edge, device=graph.device)])
-        adjacency = utils.sparse_coo_tensor(indices, graph.edge_weight, (graph.num_node, graph.num_node, graph.num_edge))
+        adjacency = utils.sparse_coo_tensor(indices, graph.edge_weight, (graph.num_node, graph.num_node, graph.num_edge), check=False)
         update = functional.generalized_rspmm(adjacency, rbf_weight, self.input_layer(input))
         if self.edge_linear:
             edge_input = graph.edge_feature.float()
@@ -729,7 +729,7 @@ class ChebyshevConv(MessagePassingBase):
     def message_and_aggregate(self, graph, input):
         node_in, node_out = graph.edge_list.t()[:2]
         edge_weight = -graph.edge_weight / ((graph.degree_in[node_in] * graph.degree_out[node_out]).sqrt() + 1e-10)
-        adjacency = utils.sparse_coo_tensor(graph.edge_list.t()[:2], edge_weight, (graph.num_node, graph.num_node))
+        adjacency = utils.sparse_coo_tensor(graph.edge_list.t()[:2], edge_weight, (graph.num_node, graph.num_node), check=False)
         update = torch.sparse.mm(adjacency.t(), input)
         if self.edge_linear:
             edge_input = graph.edge_feature.float()
@@ -800,7 +800,7 @@ class GeometricRelationalGraphConv(RelationalGraphConv):
         node_in, node_out, relation = graph.edge_list.t()
         node_out = node_out * self.num_relation + relation
         adjacency = utils.sparse_coo_tensor(torch.stack([node_in, node_out]), graph.edge_weight,
-                                            (graph.num_node, graph.num_node * graph.num_relation))
+                                            (graph.num_node, graph.num_node * graph.num_relation), check=False)
         update = torch.sparse.mm(adjacency.t(), input)
         if self.edge_linear:
             edge_input = graph.edge_feature.float()

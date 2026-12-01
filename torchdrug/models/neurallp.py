@@ -68,7 +68,7 @@ class NeuralLogicProgramming(nn.Module, core.Configurable):
                 # O(|V|d) memory
                 node_out = node_out * graph.num_relation + relation
                 adjacency = utils.sparse_coo_tensor(torch.stack([node_in, node_out]), graph.edge_weight,
-                                                    (graph.num_node, graph.num_node * graph.num_relation))
+                                                    (graph.num_node, graph.num_node * graph.num_relation), check=False)
                 output = adjacency.t() @ input
                 output = output.view(graph.num_node, graph.num_relation, -1)
                 output = (output * weight).sum(dim=1)

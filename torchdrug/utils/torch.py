@@ -170,9 +170,15 @@ def stack(objs, *args, **kwargs):
     raise TypeError("Can't perform stack over object type `%s`" % type(obj))
 
 
-def sparse_coo_tensor(indices, values, size):
+def sparse_coo_tensor(indices, values, size, check=True):
     """
-    Construct a sparse COO tensor without index check. Much faster than `torch.sparse_coo_tensor`_.
+    Construct a sparse COO tensor.
+
+    By default, indices are validated via `torch.sparse_coo_tensor`_ and invalid
+    indices raise an error. ``check=False`` skips validation
+    (`torch_ext.sparse_coo_tensor_unsafe`), which is faster, but produces undefined
+    results or out-of-bounds reads if any index is out of range -- only use it when
+    the invariant is guaranteed upstream.
 
     .. _torch.sparse_coo_tensor:
         https://pytorch.org/docs/stable/generated/torch.sparse_coo_tensor.html
@@ -181,7 +187,11 @@ def sparse_coo_tensor(indices, values, size):
         indices (Tensor): 2D indices of shape (2, n)
         values (Tensor): values of shape (n,)
         size (list): size of the tensor
+        check (bool, optional): validate indices before constructing the tensor.
+            Default: ``True``.
     """
+    if check:
+        return torch.sparse_coo_tensor(indices, values, size)
     return torch_ext.sparse_coo_tensor_unsafe(indices, values, size)
 
 
